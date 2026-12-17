@@ -1,62 +1,34 @@
 // src/App.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Header } from "./components/Header";
 import { TaskForm } from "./components/TaskForm";
 import { TaskStats } from "./components/TaskStats";
 import { TodoList } from "./components/TodoList";
 import { Counter } from "./components/Counter";
-import type { Task, Priority, FilterStatus } from "./types";
-
-const STORAGE_KEY = "tasks_pv511";
-
-// Початкові мокові дані (використовуються, якщо localStorage ще порожній)
-const DEFAULT_TASKS: Task[] = [
-  {
-    id: 1,
-    text: "Опанувати контрольовані та неконтрольовані елементи",
-    completed: false,
-    priority: "high",
-    date: "2026-11-14",
-  },
-  {
-    id: 2,
-    text: "Навчитись використовувати хук useRef для DOM-фокусу",
-    completed: true,
-    priority: "normal",
-    date: "2026-11-13",
-  },
-];
+import type { Task, Priority } from "./types";
+import { addTask, deleteTask, setFilter, toggleTask } from "./store/slices/tasksSlice";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
 
 export function App() {
-  // 1. Стан завдань із лінивою ініціалізацією з localStorage
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : DEFAULT_TASKS;
-    } catch (error) {
-      console.error("Помилка читання localStorage:", error);
-      return DEFAULT_TASKS;
-    }
-  });
+  const dispatch = useAppDispatch();
+  const tasks = useAppSelector((state) => state.tasks.tasks);
+  const filter = useAppSelector((state) => state.tasks.filter);
 
-  // 2. Стан активного фільтра
-  const [filter, setFilter] = useState<FilterStatus>("all");
-
-  // 3. Автоматичне збереження в localStorage при будь-якій зміні tasks
+  // Зберігаємо стан завдань у localStorage після кожної зміни.
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      localStorage.setItem("tasks_pv511", JSON.stringify(tasks));
     } catch (error) {
       console.error("Помилка збереження в localStorage:", error);
     }
   }, [tasks]);
 
-  // 4. Похідний стан (Derived State) — обчислюємо без додаткового useState
+  // Похідний стан обчислюємо без додаткового useState.
   const total = tasks.length;
   const completed = tasks.filter((t) => t.completed).length;
   const activeCount = total - completed;
 
-  // 5. Синхронізація заголовка вкладки браузера з кількістю активних завдань
+  // Синхронізуємо заголовок вкладки з кількістю активних завдань.
   useEffect(() => {
     document.title =
       activeCount > 0
@@ -64,7 +36,6 @@ export function App() {
         : "Всі справи виконано! 🎉 | Task List";
   }, [activeCount]);
 
-  // 6. Додавання нового завдання
   const handleAddTask = (taskData: {
     text: string;
     priority: Priority;
@@ -78,24 +49,17 @@ export function App() {
       completed: false,
     };
 
-    setTasks((prevTasks) => [newTask, ...prevTasks]);
+    dispatch(addTask(newTask));
   };
 
-  // 7. Перемикання статусу виконання (імутабельно через .map())
   const handleToggleTask = (id: number | string) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
-    );
+    dispatch(toggleTask(id));
   };
 
-  // 8. Видалення завдання (імутабельно через .filter())
   const handleDeleteTask = (id: number | string) => {
-    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
+    dispatch(deleteTask(id));
   };
 
-  // 9. Відфільтрований список завдань
   const displayedTasks = useMemo(() => {
     if (filter === "active") return tasks.filter((t) => !t.completed);
     if (filter === "completed") return tasks.filter((t) => t.completed);
@@ -110,7 +74,7 @@ export function App() {
         total={total}
         completed={completed}
         currentFilter={filter}
-        onFilterChange={setFilter}
+        onFilterChange={(nextFilter) => dispatch(setFilter(nextFilter))}
       />
       <TodoList
         tasks={displayedTasks}

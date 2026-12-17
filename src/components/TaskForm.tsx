@@ -1,8 +1,8 @@
 // src/components/TaskForm.tsx
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import type { Priority } from "../types";
-import { useDispatch } from "react-redux";
-import{ increment } from "../store/slices/counterSlice";
+import { increment } from "../store/slices/counterSlice";
+import { useAppDispatch } from "../store/hooks";
 
 interface TaskFormProps {
   onAddTask: (task: { text: string; priority: Priority; date: string }) => void;
@@ -11,7 +11,7 @@ interface TaskFormProps {
 export function TaskForm({ onAddTask }: TaskFormProps) {
 
 
-  const dispatch = useDispatch()
+  const dispatch = useAppDispatch();
 
   // 1. Локальний стан для кожного контрольованого поля форми
   const [text, setText] = useState<string>("");
@@ -45,7 +45,7 @@ export function TaskForm({ onAddTask }: TaskFormProps) {
       date,
     });
 
-    dispatch(increment())
+    dispatch(increment());
 
     // Очищаємо форму після додавання
     setText("");
